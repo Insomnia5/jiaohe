@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="指标校核">
+  <meta name="theme-color" content="#0F172A">
+  <title>建筑指标校核计算器</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg:#F0F2F5;--card:#FFFFFF;
+      --glass:rgba(255,255,255,.68);--glass-hi:rgba(255,255,255,.85);--glass-border:rgba(255,255,255,.45);
+      --input:#F1F3F6;--input-focus:#FFFFFF;
+      --t1:#0F172A;--t2:#475569;--t3:#94A3B8;--border:#E2E8F0;
+      --blue:#2563EB;--blue-bg:#EFF6FF;--blue-border:#BFDBFE;--blue-glow:rgba(37,99,235,.18);
+      --green:#059669;--green-bg:#ECFDF5;--green-glow:rgba(5,150,105,.15);
+      --amber:#D97706;--amber-bg:#FFFBEB;--amber-glow:rgba(217,119,6,.15);
+      --red:#DC2626;--red-bg:#FEF2F2;--red-glow:rgba(220,38,38,.15);
+      --purple:#7C3AED;
+      --safe-t:env(safe-area-inset-top,0px);--safe-b:env(safe-area-inset-bottom,0px);
+      --sh-s:0 1px 3px rgba(15,23,42,.06);
+      --sh-m:0 4px 20px rgba(15,23,42,.08);
+      --num:'DM Mono','SF Mono',ui-monospace,monospace;
+      --dot-c:rgba(148,163,184,.18);
+    }
+    @media(prefers-color-scheme:dark){:root{
+      --bg:#060A14;--card:#131B2E;
+      --glass:rgba(19,27,46,.72);--glass-hi:rgba(30,41,59,.82);--glass-border:rgba(148,163,184,.1);
+      --input:#1E293B;--input-focus:#1E293B;
+      --t1:#F1F5F9;--t2:#94A3B8;--t3:#64748B;--border:rgba(148,163,184,.12);
+      --blue:#3B82F6;--blue-bg:rgba(59,130,246,.1);--blue-border:rgba(59,130,246,.2);--blue-glow:rgba(59,130,246,.25);
+      --green:#34D399;--green-bg:rgba(52,211,153,.08);--green-glow:rgba(52,211,153,.2);
+      --amber:#FBBF24;--amber-bg:rgba(251,191,36,.08);--amber-glow:rgba(251,191,36,.2);
+      --red:#F87171;--red-bg:rgba(248,113,113,.08);--red-glow:rgba(248,113,113,.2);
+      --purple:#A78BFA;
+      --sh-s:0 1px 3px rgba(0,0,0,.4);
+      --sh-m:0 4px 20px rgba(0,0,0,.5);
+      --dot-c:rgba(148,163,184,.06);
+    }}
+
+    *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+    html,body{height:100%;overflow:hidden}
+    body{
+      font-family:'Inter',-apple-system,BlinkMacSystemFont,"SF Pro Display","PingFang SC",system-ui,sans-serif;
+      background:var(--bg);color:var(--t1);-webkit-font-smoothing:antialiased;
+    }
+    /* 网格点阵背景 */
+    body::before{
+      content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;
+      background:
+        radial-gradient(circle,var(--dot-c) .6px,transparent .6px),
+        radial-gradient(ellipse 60% 50% at 20% 10%,rgba(37,99,235,.05) 0%,transparent 70%),
+        radial-gradient(ellipse 50% 40% at 80% 90%,rgba(124,58,237,.04) 0%,transparent 70%),
+        var(--bg);
+      background-size:14px 14px,100% 100%,100% 100%,100% 100%;
+    }
+    @media(prefers-color-scheme:dark){body::before{
+      background:
+        radial-gradient(circle,var(--dot-c) .5px,transparent .5px),
+        radial-gradient(ellipse 60% 50% at 20% 10%,rgba(59,130,246,.06) 0%,transparent 70%),
+        radial-gradient(ellipse 50% 40% at 80% 90%,rgba(139,92,246,.05) 0%,transparent 70%),
+        var(--bg);
+      background-size:14px 14px,100% 100%,100% 100%,100% 100%;
+    }}
+
+    .app{display:flex;flex-direction:column;height:100%}
+
+    .hdr{
+      flex-shrink:0;
+      background:var(--glass-hi);backdrop-filter:blur(24px) saturate(1.6);-webkit-backdrop-filter:blur(24px) saturate(1.6);
+      padding:calc(10px + var(--safe-t)) 16px 0;
+      border-bottom:1px solid var(--glass-border);z-index:100;
+    }
+    .hdr-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+    .logo{display:flex;align-items:center;gap:10px;font-size:18px;font-weight:700;letter-spacing:-.3px}
+    .logo i{
+      width:34px;height:34px;
+      background:linear-gradient(135deg,#2563EB,#7C3AED);
+      border-radius:9px;display:flex;align-items:center;justify-content:center;
+      font-style:normal;font-size:17px;
+      box-shadow:0 2px 10px rgba(124,58,237,.35),inset 0 1px 0 rgba(255,255,255,.2);
+    }
+    .hdr-btns{display:flex;gap:6px}
+    .ibtn{
+      width:38px;height:38px;border:none;
+      background:var(--glass);backdrop-filter:blur(8px);
+      border-radius:10px;display:flex;align-items:center;justify-content:center;
+      cursor:pointer;color:var(--t2);transition:all .2s;
+      border:1px solid var(--glass-border);box-shadow:var(--sh-s);
+    }
+    .ibtn:hover{background:var(--blue-bg);color:var(--blue);border-color:var(--blue-border);box-shadow:0 0 12px var(--blue-glow)}
+    .ibtn:active{transform:scale(.92)}
+    .ibtn svg{width:20px;height:20px}
+
+    /* KPI */
+    .kpi-strip{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;padding:0 0 12px}
+    .kpi-strip::-webkit-scrollbar{display:none}
+    .kc{
+      flex:0 0 calc(50% - 4px);min-width:150px;
+      background:var(--glass);backdrop-filter:blur(16px) saturate(1.4);-webkit-backdrop-filter:blur(16px) saturate(1.4);
+      border-radius:14px;padding:12px 14px;scroll-snap-align:start;
+      border:1px solid var(--glass-border);
+      box-shadow:var(--sh-s),inset 0 1px 0 rgba(255,255,255,.15);
+      transition:all .3s cubic-bezier(.22,1,.36,1);
+      position:relative;overflow:hidden;cursor:pointer;
+    }
+    .kc::after{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.35),transparent)}
+    .kc.hl{border-color:var(--blue);box-shadow:0 0 20px var(--blue-glow),var(--sh-m)}
+    .kc.ok{background:var(--green-bg);border-color:var(--green);box-shadow:0 0 20px var(--green-glow),var(--sh-s)}
+    .kc.wn{background:var(--amber-bg);border-color:var(--amber);box-shadow:0 0 20px var(--amber-glow),var(--sh-s);animation:pw 2.5s ease-in-out infinite}
+    .kc.ng{background:var(--red-bg);border-color:var(--red);box-shadow:0 0 20px var(--red-glow),var(--sh-s);animation:pe 2s ease-in-out infinite}
+    @keyframes pw{0%,100%{box-shadow:0 0 16px var(--amber-glow),var(--sh-s)}50%{box-shadow:0 0 28px var(--amber-glow),var(--sh-s)}}
+    @keyframes pe{0%,100%{box-shadow:0 0 16px var(--red-glow),var(--sh-s)}50%{box-shadow:0 0 32px var(--red-glow),var(--sh-s)}}
+
+    .kc-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+    .kc-nm{font-size:13px;font-weight:600;color:var(--t2);letter-spacing:.2px}
+    .kc-lim{display:flex;align-items:center;gap:2px;font-size:11px;color:var(--t3)}
+    .kc-lim input{width:40px;height:22px;border:1px solid var(--border);border-radius:5px;background:var(--card);text-align:center;font-size:12px;font-weight:500;color:var(--blue);font-family:var(--num)}
+    .kc-lim input:focus{outline:none;border-color:var(--blue)}
+    .kc-mid{display:flex;justify-content:space-between;align-items:flex-end}
+    .kc-v{font-size:28px;font-weight:500;letter-spacing:-1px;line-height:1;font-family:var(--num);font-variant-numeric:tabular-nums;transition:color .3s,filter .15s}
+    .kc-v.empty{color:var(--t3)}
+    .kc-v.flash{filter:blur(2px);opacity:.5}
+    .kc-u{font-size:13px;color:var(--t3);margin-left:2px}
+    .kc-tag{font-size:11px;font-weight:700;padding:3px 8px;border-radius:6px;background:var(--card);color:var(--t3);letter-spacing:.3px}
+    .kc.ok .kc-tag{background:var(--green);color:#fff}
+    .kc.wn .kc-tag{background:var(--amber);color:#fff}
+    .kc.ng .kc-tag{background:var(--red);color:#fff}
+
+    .kc-bar{margin-top:8px;height:6px;background:var(--input);border-radius:3px;position:relative;overflow:visible}
+    .kc-bar-f{height:100%;width:0;border-radius:3px;background:var(--t3);transition:width .6s cubic-bezier(.22,1,.36,1)}
+    .kc.ok .kc-bar-f{background:linear-gradient(90deg,var(--green),#34D399)}
+    .kc.wn .kc-bar-f{background:linear-gradient(90deg,var(--amber),#FBBF24)}
+    .kc.ng .kc-bar-f{background:linear-gradient(90deg,var(--red),#F87171)}
+    .kc-bar-line{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--red);border-radius:1px;transition:left .3s;opacity:.55;left:100%}
+
+    .kc-sub{margin-top:8px;padding-top:7px;border-top:1px dashed var(--border);display:flex;justify-content:space-between;align-items:center}
+    .kc-sub-label{font-size:11px;color:var(--t3)}
+    .kc-sub-val{font-size:16px;font-weight:500;font-family:var(--num);font-variant-numeric:tabular-nums;color:var(--t2)}
+
+    .main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
+    .scroll{padding:16px;padding-bottom:calc(120px + var(--safe-b))}
+    .sec{margin-bottom:24px}
+    .sec-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+    .sec-t{font-size:16px;font-weight:700;display:flex;align-items:center;gap:8px;letter-spacing:-.2px}
+    .sec-t::before{content:'';width:4px;height:16px;border-radius:2px}
+    .sec-t.blue::before{background:var(--blue)}.sec-t.red::before{background:var(--red)}.sec-t.green::before{background:var(--green)}
+    .sec-s{font-size:14px;color:var(--t2)}.sec-s strong{color:var(--blue);font-weight:800;font-size:15px;font-family:var(--num)}
+
+    .fg{display:grid;grid-template-columns:1fr;gap:14px}
+    .fld-lb{font-size:14px;font-weight:600;color:var(--t2);margin-bottom:6px;display:flex;align-items:center;gap:4px}
+    .fld-lb .req{color:var(--red);font-size:16px}
+    .fld-bx{
+      display:flex;align-items:center;
+      background:var(--glass);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+      border-radius:12px;border:1.5px solid var(--border);
+      transition:all .25s cubic-bezier(.22,1,.36,1);
+      position:relative;box-shadow:var(--sh-s),inset 0 1px 0 rgba(255,255,255,.06);
+    }
+    .fld-bx:focus-within{background:var(--glass-hi);border-color:var(--blue);box-shadow:0 0 0 4px var(--blue-glow),var(--sh-m);transform:translateY(-2px)}
+    .fld-bx.pulse{animation:fp .8s ease-out;border-color:var(--blue);box-shadow:0 0 0 4px var(--blue-glow),0 0 20px var(--blue-glow)}
+    @keyframes fp{0%{box-shadow:0 0 0 0 rgba(37,99,235,.4)}50%{box-shadow:0 0 0 8px rgba(37,99,235,.15),0 0 24px var(--blue-glow)}100%{box-shadow:0 0 0 4px var(--blue-glow)}}
+
+    .fld-in{flex:1;height:50px;border:none;background:transparent;padding:0 14px;font-size:20px;font-weight:500;color:var(--t1);text-align:right;font-family:var(--num);font-variant-numeric:tabular-nums}
+    .fld-in::placeholder{color:var(--t3);font-weight:400;font-size:15px;font-family:'Inter',-apple-system,sans-serif}
+    .fld-in:focus{outline:none}
+    .fld-ut{padding-right:14px;font-size:15px;color:var(--t3);font-weight:600}
+    .fld-pv{position:absolute;top:-20px;right:4px;font-size:12px;font-weight:500;color:var(--blue);opacity:0;transition:opacity .2s;font-family:var(--num)}
+    .fld-bx:focus-within .fld-pv.vis{opacity:1}
+
+    .nudge{display:flex;flex-direction:column;gap:1px;padding:0 6px;flex-shrink:0}
+    .nudge-btn{width:22px;height:18px;border:none;border-radius:4px;background:var(--input);color:var(--t3);font-size:11px;font-weight:700;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .1s;font-family:var(--num)}
+    .nudge-btn:hover{background:var(--blue-bg);color:var(--blue)}
+    .nudge-btn:active{transform:scale(.9);background:var(--blue);color:#fff}
+
+    .sbox{background:var(--blue-bg);border:1px solid var(--blue-border);border-radius:12px;padding:14px;margin-top:14px;backdrop-filter:blur(8px)}
+    .srow{display:flex;justify-content:space-between;padding:6px 0;font-variant-numeric:tabular-nums}
+    .srow+.srow{border-top:1px dashed var(--border)}
+    .slb{font-size:13px;color:var(--t2)}.svl{font-size:15px;font-weight:500;font-family:var(--num)}
+
+    /* 面积构成条 */
+    .area-bar-wrap{margin-top:14px}
+    .area-bar{height:28px;border-radius:8px;overflow:hidden;display:flex;background:var(--input);position:relative;box-shadow:inset 0 1px 2px rgba(0,0,0,.06)}
+    .ab-seg{height:100%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:500;color:#fff;letter-spacing:.3px;transition:width .5s cubic-bezier(.22,1,.36,1);min-width:0;overflow:hidden;white-space:nowrap;font-family:var(--num)}
+    .ab-seg.s1{background:linear-gradient(135deg,#2563EB,#3B82F6)}
+    .ab-seg.s2{background:linear-gradient(135deg,#7C3AED,#A78BFA)}
+    .ab-seg.s3{background:linear-gradient(135deg,#475569,#64748B)}
+    .area-bar-legend{display:flex;gap:14px;margin-top:8px;flex-wrap:wrap}
+    .ab-leg{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--t2)}
+    .ab-dot{width:8px;height:8px;border-radius:2px;flex-shrink:0}
+    .ab-dot.c1{background:#2563EB}.ab-dot.c2{background:#7C3AED}.ab-dot.c3{background:#64748B}
+    .ab-warn{margin-top:8px;font-size:11px;font-weight:600;color:var(--amber);display:none;align-items:center;gap:4px}
+    .ab-warn.vis{display:flex}
+    .ab-pct{font-family:var(--num);font-weight:500}
+
+    /* 审核 */
+    .audit-list{display:grid;grid-template-columns:1fr;gap:8px}
+    .audit-item{display:flex;align-items:flex-start;gap:10px;padding:12px 14px;background:var(--glass);backdrop-filter:blur(10px);border-radius:12px;border:1px solid var(--glass-border);transition:all .3s;box-shadow:var(--sh-s);position:relative;overflow:hidden}
+    .audit-item.pass{border-color:var(--green);background:var(--green-bg);box-shadow:0 0 14px var(--green-glow)}
+    .audit-item.warn{border-color:var(--amber);background:var(--amber-bg);box-shadow:0 0 14px var(--amber-glow)}
+    .audit-item.fail{border-color:var(--red);background:var(--red-bg);box-shadow:0 0 14px var(--red-glow)}
+    .audit-item.skip{opacity:.4}
+    .audit-item.pass::before{content:'';position:absolute;top:0;left:-100%;width:60%;height:100%;background:linear-gradient(90deg,transparent,rgba(5,150,105,.12),transparent);animation:scan 1.2s ease-out forwards}
+    @keyframes scan{0%{left:-60%}100%{left:120%}}
+    .audit-icon{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:13px;font-weight:700;margin-top:1px}
+    .audit-item.pass .audit-icon{background:var(--green);color:#fff;box-shadow:0 0 8px var(--green-glow)}
+    .audit-item.warn .audit-icon{background:var(--amber);color:#fff;box-shadow:0 0 8px var(--amber-glow)}
+    .audit-item.fail .audit-icon{background:var(--red);color:#fff;box-shadow:0 0 8px var(--red-glow)}
+    .audit-item.skip .audit-icon{background:var(--border);color:var(--t3)}
+    .audit-body{flex:1;min-width:0}
+    .audit-name{font-size:14px;font-weight:700;margin-bottom:2px}
+    .audit-detail{font-size:12px;color:var(--t2);line-height:1.5}
+    .audit-formula{font-size:11px;color:var(--t3);margin-top:4px;font-family:var(--num);letter-spacing:-.3px}
+
+    .audit-summary{display:flex;gap:10px;margin-bottom:14px}
+    .audit-stat{flex:1;background:var(--glass);backdrop-filter:blur(8px);border-radius:12px;padding:12px;text-align:center;border:1px solid var(--glass-border);box-shadow:var(--sh-s)}
+    .audit-stat-num{font-size:26px;font-weight:500;font-family:var(--num)}
+    .audit-stat-label{font-size:11px;color:var(--t3);font-weight:600;margin-top:2px}
+    .audit-stat.st-pass .audit-stat-num{color:var(--green)}
+    .audit-stat.st-warn .audit-stat-num{color:var(--amber)}
+    .audit-stat.st-fail .audit-stat-num{color:var(--red)}
+
+    /* 反算 */
+    .rev-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .rc{background:var(--glass);backdrop-filter:blur(10px);border-radius:12px;padding:14px;border:1px solid var(--glass-border);transition:all .3s;box-shadow:var(--sh-s)}
+    .rc.pos{border-color:var(--blue-border);background:var(--blue-bg);box-shadow:0 0 14px var(--blue-glow)}
+    .rc.neg{border-color:var(--red);background:var(--red-bg);box-shadow:0 0 14px var(--red-glow)}
+    .rc-lb{font-size:12px;font-weight:600;color:var(--t3);margin-bottom:6px}
+    .rc-v{font-size:22px;font-weight:500;letter-spacing:-.5px;line-height:1;font-family:var(--num)}
+    .rc-u{font-size:13px;color:var(--t3);font-weight:500}
+    .rc-gap{margin-top:8px;font-size:12px;font-weight:700;color:var(--blue)}
+    .rc.neg .rc-gap{color:var(--red)}
+    .rc-desc{font-size:11px;color:var(--t3);margin-top:4px;font-family:var(--num)}
+
+    /* Tabs */
+    .tabs{position:fixed;bottom:0;left:0;right:0;height:calc(54px + var(--safe-b));background:var(--glass-hi);backdrop-filter:blur(24px) saturate(1.6);-webkit-backdrop-filter:blur(24px) saturate(1.6);border-top:1px solid var(--glass-border);display:flex;padding-bottom:var(--safe-b);z-index:100}
+    .tab{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:none;background:none;color:var(--t3);cursor:pointer;font-size:0;transition:color .15s}
+    .tab.on{color:var(--blue)}
+    .tab svg{width:22px;height:22px}
+    .tab span{font-size:10px;font-weight:600}
+    .tab-badge{position:relative}
+    .tab-dot{position:absolute;top:-2px;right:-6px;width:8px;height:8px;border-radius:50%;background:var(--red);display:none;box-shadow:0 0 8px var(--red-glow)}
+    .tab-dot.show{display:block}
+
+    .calcbar{position:fixed;bottom:calc(54px + var(--safe-b));left:0;right:0;height:46px;background:var(--glass-hi);backdrop-filter:blur(16px);border-top:1px solid var(--glass-border);display:none;padding:6px 10px;gap:5px;z-index:99}
+    .calcbar.vis{display:flex}
+    .ck{flex:1;height:34px;border:none;background:var(--input);border-radius:8px;font-size:18px;font-weight:500;color:var(--t1);cursor:pointer;transition:all .1s;font-family:var(--num)}
+    .ck:active{background:var(--border);transform:scale(.95)}
+    .ck.done{background:var(--blue);color:#fff;flex:1.2}
+
+    .mbg{position:fixed;inset:0;background:rgba(0,0,0,.45);backdrop-filter:blur(12px);z-index:200;display:none;align-items:flex-end}
+    .mbg.open{display:flex}
+    .msh{background:var(--card);border-radius:20px 20px 0 0;width:100%;padding:20px 20px calc(20px + var(--safe-b));transform:translateY(100%);transition:transform .3s}
+    .mbg.open .msh{transform:translateY(0)}
+    .mbar{width:36px;height:4px;background:var(--border);border-radius:2px;margin:0 auto 16px}
+    .mtt{font-size:20px;font-weight:700;margin-bottom:6px}
+    .mdesc{font-size:14px;color:var(--t2);margin-bottom:20px}
+    .mopt{display:flex;align-items:center;gap:14px;padding:16px;background:var(--input);border-radius:12px;border:none;cursor:pointer;width:100%;text-align:left}
+    .mopt:active{background:var(--border)}
+    .mopt-ic{font-size:28px}.mopt-nm{font-size:16px;font-weight:700;color:var(--t1)}.mopt-ht{font-size:12px;color:var(--t3);margin-top:2px}
+    .mcancel{margin-top:14px;width:100%;height:48px;border:none;background:var(--input);border-radius:12px;font-size:16px;font-weight:600;color:var(--t2);cursor:pointer}
+
+    /* === TABLET 768+ === */
+    @media(min-width:768px){
+      .kpi-strip{overflow:visible;display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+      .kc{flex:none;min-width:auto;padding:14px 16px}
+      .kc-v{font-size:32px}
+      .fg{grid-template-columns:1fr 1fr;gap:16px}
+      .rev-grid{grid-template-columns:repeat(3,1fr);gap:12px}
+      .audit-list{grid-template-columns:1fr 1fr}
+      .scroll{padding:20px 24px 40px}
+      .tabs,.calcbar{display:none!important}
+    }
+    /* === DESKTOP 1080+ === */
+    @media(min-width:1080px){
+      .app{flex-direction:row}
+      /* 侧栏 */
+      .hdr{
+        width:380px;flex-shrink:0;
+        border-bottom:none;border-right:1px solid var(--glass-border);
+        display:flex;flex-direction:column;height:100vh;position:sticky;top:0;
+        padding:28px 24px 24px;overflow:visible;
+        background:var(--glass);backdrop-filter:blur(28px) saturate(1.6);-webkit-backdrop-filter:blur(28px) saturate(1.6);
+      }
+      .hdr-top{margin-bottom:24px}
+      .logo{font-size:20px}
+      .logo i{width:40px;height:40px;font-size:20px;border-radius:11px}
+      /* KPI: 侧栏内2×2网格 */
+      .kpi-strip{
+        display:grid!important;
+        grid-template-columns:1fr 1fr!important;
+        gap:12px;padding:0;flex:0 0 auto;overflow:visible;
+      }
+      .kc{padding:16px 18px}
+      .kc-nm{font-size:13px}
+      .kc-v{font-size:30px;letter-spacing:-.5px}
+      .kc-lim input{width:46px;height:24px;font-size:13px}
+      .kc-tag{font-size:11px;padding:3px 10px}
+      .kc-sub-val{font-size:17px}
+      .kc-bar{margin-top:6px}
+      /* 侧栏审核区 */
+      .sidebar-extra{
+        flex:1;overflow-y:auto;overflow-x:hidden;
+        margin-top:20px;padding-top:18px;
+        border-top:1px solid var(--border);min-height:0;
+      }
+      .sidebar-extra::-webkit-scrollbar{width:4px}
+      .sidebar-extra::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+      .sidebar-extra-t{font-size:14px;font-weight:700;color:var(--t2);margin-bottom:12px;display:flex;align-items:center;gap:6px}
+      .sidebar-extra-t::before{content:'';width:3px;height:14px;border-radius:2px}
+      .sidebar-extra-t.tred::before{background:var(--red)}
+      .sidebar-extra .audit-list{grid-template-columns:1fr}
+      .sidebar-extra .audit-summary{gap:8px}
+      .sidebar-extra .audit-stat{padding:10px 8px}
+      .sidebar-extra .audit-stat-num{font-size:22px}
+      /* 主内容区 */
+      .main{flex:1;height:100vh}
+      .scroll{max-width:820px;margin:0 auto;padding:36px 48px}
+      .sec{margin-bottom:32px}
+      .sec-t{font-size:18px}
+      .fld-in{height:56px;font-size:22px}
+      .fld-lb{font-size:15px}
+      .fg{gap:20px}
+      .rev-grid{grid-template-columns:repeat(4,1fr)}
+      .mobile-audit{display:none}
+      .mbg{align-items:center;justify-content:center}
+      .msh{border-radius:20px;max-width:420px}
+    }
+    /* === WIDE DESKTOP 1400+ === */
+    @media(min-width:1400px){
+      .hdr{width:420px;padding:32px 28px 28px}
+      .kc{padding:18px 20px}
+      .kc-v{font-size:34px}
+      .kc-sub-val{font-size:18px}
+      .scroll{max-width:900px;padding:40px 56px}
+    }
+    @media(max-width:1079px){.sidebar-extra{display:none}}
+  </style>
+</head>
+<body>
+<div class="app">
+  <header class="hdr">
+    <div class="hdr-top">
+      <div class="logo"><i>📐</i><span>指标校核</span></div>
+      <div class="hdr-btns">
+        <button class="ibtn" onclick="openMod()" title="导入"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></button>
+        <button class="ibtn" onclick="clearAll()" title="清空"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button>
+      </div>
+    </div>
+    <div class="kpi-strip">
+      <div class="kc" id="kpi-far" onclick="kpiClick('far')">
+        <div class="kc-top"><span class="kc-nm">计容容积率</span><div class="kc-lim">≤<input class="kc-lim-input" id="lim-far" value="2.5" lang="en" inputmode="decimal" onclick="event.stopPropagation()"></div></div>
+        <div class="kc-mid"><div class="kc-v empty" id="v-far">--</div><span class="kc-tag" id="tg-far">待输入</span></div>
+        <div class="kc-bar"><div class="kc-bar-f" id="br-far"></div><div class="kc-bar-line" id="bl-far"></div></div>
+        <div class="kc-sub"><span class="kc-sub-label">真实容积率</span><span class="kc-sub-val" id="v-rfar">--</span></div>
+      </div>
+      <div class="kc" id="kpi-den" onclick="kpiClick('den')">
+        <div class="kc-top"><span class="kc-nm">建筑密度</span><div class="kc-lim">≤<input class="kc-lim-input" id="lim-den" value="25" lang="en" inputmode="decimal" onclick="event.stopPropagation()">%</div></div>
+        <div class="kc-mid"><div><span class="kc-v empty" id="v-den">--</span><span class="kc-u">%</span></div><span class="kc-tag" id="tg-den">待输入</span></div>
+        <div class="kc-bar"><div class="kc-bar-f" id="br-den"></div><div class="kc-bar-line" id="bl-den"></div></div>
+      </div>
+      <div class="kc" id="kpi-grn" onclick="kpiClick('grn')">
+        <div class="kc-top"><span class="kc-nm">绿地率</span><div class="kc-lim">≥<input class="kc-lim-input" id="lim-grn" value="35" lang="en" inputmode="decimal" onclick="event.stopPropagation()">%</div></div>
+        <div class="kc-mid"><div><span class="kc-v empty" id="v-grn">--</span><span class="kc-u">%</span></div><span class="kc-tag" id="tg-grn">待输入</span></div>
+        <div class="kc-bar"><div class="kc-bar-f" id="br-grn"></div><div class="kc-bar-line" id="bl-grn"></div></div>
+      </div>
+      <div class="kc" id="kpi-pkg" onclick="kpiClick('pkg')">
+        <div class="kc-top"><span class="kc-nm">车位比</span><div class="kc-lim">≥<input class="kc-lim-input" id="lim-pkg" value="1.0" lang="en" inputmode="decimal" onclick="event.stopPropagation()"></div></div>
+        <div class="kc-mid"><div class="kc-v empty" id="v-pkg">--</div><span class="kc-tag" id="tg-pkg">待输入</span></div>
+        <div class="kc-bar"><div class="kc-bar-f" id="br-pkg"></div><div class="kc-bar-line" id="bl-pkg"></div></div>
+      </div>
+    </div>
+    <div class="sidebar-extra">
+      <div class="sidebar-extra-t tred">审核校验</div>
+      <div class="audit-summary" id="auditSumD"></div>
+      <div class="audit-list" id="auditD"></div>
+    </div>
+  </header>
+
+  <main class="main">
+    <div class="scroll">
+      <section class="sec" id="s-land">
+        <div class="sec-h"><h2 class="sec-t blue">用地数据</h2></div>
+        <div class="fg">
+          <div><label class="fld-lb"><span class="req">*</span>建设用地面积</label><div class="fld-bx"><span class="fld-pv" id="p-netLand"></span><input class="fld-in" id="netLand" lang="en" inputmode="decimal" placeholder="净用地"><div class="nudge"><button class="nudge-btn" onclick="nudge('netLand',1)">+</button><button class="nudge-btn" onclick="nudge('netLand',-1)">−</button></div><span class="fld-ut">㎡</span></div></div>
+          <div><label class="fld-lb">总用地面积</label><div class="fld-bx"><span class="fld-pv" id="p-totalLand"></span><input class="fld-in" id="totalLand" lang="en" inputmode="decimal" placeholder="含代征"><span class="fld-ut">㎡</span></div></div>
+          <div><label class="fld-lb"><span class="req">*</span>建筑占地面积</label><div class="fld-bx"><span class="fld-pv" id="p-baseArea"></span><input class="fld-in" id="baseArea" lang="en" inputmode="decimal" placeholder="基底面积"><span class="fld-ut">㎡</span></div></div>
+          <div><label class="fld-lb"><span class="req">*</span>绿化用地面积</label><div class="fld-bx"><span class="fld-pv" id="p-greenArea"></span><input class="fld-in" id="greenArea" lang="en" inputmode="decimal" placeholder="绿地面积"><span class="fld-ut">㎡</span></div></div>
+        </div>
+      </section>
+
+      <section class="sec" id="s-build">
+        <div class="sec-h"><h2 class="sec-t blue">建筑面积</h2><span class="sec-s">合计 <strong id="sumT">0</strong> ㎡</span></div>
+        <div class="fg">
+          <div><label class="fld-lb"><span class="req">*</span>计容建筑面积</label><div class="fld-bx"><span class="fld-pv" id="p-farArea"></span><input class="fld-in" id="farArea" lang="en" inputmode="decimal" placeholder="地上计容"><span class="fld-ut">㎡</span></div></div>
+          <div><label class="fld-lb">不计容面积</label><div class="fld-bx"><span class="fld-pv" id="p-nonFarArea"></span><input class="fld-in" id="nonFarArea" lang="en" inputmode="decimal" placeholder="地下等"><span class="fld-ut">㎡</span></div></div>
+          <div><label class="fld-lb"><span class="req">*</span>地上建筑面积</label><div class="fld-bx"><span class="fld-pv" id="p-aboveArea"></span><input class="fld-in" id="aboveArea" lang="en" inputmode="decimal" placeholder="全部地上"><span class="fld-ut">㎡</span></div></div>
+          <div><label class="fld-lb">地下建筑面积</label><div class="fld-bx"><span class="fld-pv" id="p-underArea"></span><input class="fld-in" id="underArea" lang="en" inputmode="decimal" placeholder="0"><span class="fld-ut">㎡</span></div></div>
+        </div>
+        <div class="area-bar-wrap" id="areaBarWrap" style="display:none">
+          <div class="area-bar" id="areaBar"></div>
+          <div class="area-bar-legend">
+            <span class="ab-leg"><span class="ab-dot c1"></span>地上计容 <span class="ab-pct" id="abP1"></span></span>
+            <span class="ab-leg"><span class="ab-dot c2"></span>地上不计容 <span class="ab-pct" id="abP2"></span></span>
+            <span class="ab-leg"><span class="ab-dot c3"></span>地下 <span class="ab-pct" id="abP3"></span></span>
+          </div>
+          <div class="ab-warn" id="abWarn">⚠ 地上不计容占比偏高，请核实架空层或挑空</div>
+        </div>
+      </section>
+
+      <section class="sec" id="s-fac">
+        <div class="sec-h"><h2 class="sec-t blue">配套设施</h2></div>
+        <div class="fg">
+          <div><label class="fld-lb">总户数</label><div class="fld-bx"><input class="fld-in" id="totalUnits" lang="en" inputmode="numeric" placeholder="0"><span class="fld-ut">户</span></div></div>
+          <div><label class="fld-lb">机动车位</label><div class="fld-bx"><input class="fld-in" id="carSpaces" lang="en" inputmode="numeric" placeholder="0"><span class="fld-ut">个</span></div></div>
+          <div><label class="fld-lb">地下车位</label><div class="fld-bx"><input class="fld-in" id="underSpaces" lang="en" inputmode="numeric" placeholder="0"><span class="fld-ut">个</span></div></div>
+          <div><label class="fld-lb">非机动车位</label><div class="fld-bx"><input class="fld-in" id="bikeSpaces" lang="en" inputmode="numeric" placeholder="0"><span class="fld-ut">个</span></div></div>
+        </div>
+        <div class="sbox">
+          <div class="srow"><span class="slb">规划人口（3.2人/户）</span><span class="svl" id="cPop">--</span></div>
+          <div class="srow"><span class="slb">地下车位占比</span><span class="svl" id="cRatio">--</span></div>
+        </div>
+      </section>
+
+      <section class="sec mobile-audit" id="s-audit">
+        <div class="sec-h"><h2 class="sec-t red">审核校验</h2></div>
+        <div class="audit-summary" id="auditSumM"></div>
+        <div class="audit-list" id="auditM"></div>
+      </section>
+
+      <section class="sec" id="s-rev">
+        <div class="sec-h"><h2 class="sec-t green">反算参考</h2></div>
+        <div class="rev-grid" id="revM"></div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<nav class="tabs">
+  <button class="tab on" data-s="s-land"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/></svg><span>用地</span></button>
+  <button class="tab" data-s="s-build"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/></svg><span>建筑</span></button>
+  <button class="tab" data-s="s-fac"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg><span>配套</span></button>
+  <button class="tab" data-s="s-audit"><div class="tab-badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg><span class="tab-dot" id="auditDot"></span></div><span>校验</span></button>
+  <button class="tab" data-s="s-rev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z"/><path d="M4 12h16"/><path d="M12 4v16"/></svg><span>反算</span></button>
+</nav>
+
+<div class="calcbar" id="calcbar">
+  <button class="ck" onclick="insOp('+')">+</button>
+  <button class="ck" onclick="insOp('-')">−</button>
+  <button class="ck" onclick="insOp('*')">×</button>
+  <button class="ck" onclick="insOp('/')">÷</button>
+  <button class="ck" onclick="insOp('(')">(</button>
+  <button class="ck" onclick="insOp(')')">)</button>
+  <button class="ck done" onclick="doneIn()">完成</button>
+</div>
+
+<div class="mbg" id="modal" onclick="closeMod(event)">
+  <div class="msh" onclick="event.stopPropagation()">
+    <div class="mbar"></div>
+    <h3 class="mtt">导入数据</h3>
+    <p class="mdesc">从Excel自动识别建筑指标</p>
+    <label class="mopt"><span class="mopt-ic">📄</span><div><div class="mopt-nm">选择Excel文件</div><div class="mopt-ht">支持 .xlsx .xls</div></div><input type="file" hidden accept=".xlsx,.xls" onchange="handleXls(this)"></label>
+    <button class="mcancel" onclick="closeMod()">取消</button>
+  </div>
+</div>
+
+<script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+<script>
+function E(e){if(!e)return 0;const c=String(e).replace(/,/g,'').replace(/\s/g,'');if(!/^[\d+\-*/.()]+$/.test(c))return 0;try{const r=new Function('return '+c)();return isNaN(r)||!isFinite(r)?0:r}catch{return 0}}
+function isF(s){return s&&/[+\-*/]/.test(String(s).replace(/,/g,''))}
+function F(n,d=2){if(!n&&n!==0)return'';return Number(n).toLocaleString('zh-CN',{maximumFractionDigits:d})}
+function gv(id){const el=document.getElementById(id);return el?E(el.value):0}
+function gl(id){return parseFloat(document.getElementById(id)?.value)||0}
+
+const cnMap={'\u3002':'.', '\uFF0C':',', '\uFF08':'(', '\uFF09':')', '\uFF1A':':', '\uFF1B':';', '\uFF5C':'|', '\uFF0B':'+', '\uFF0D':'-', '\u00D7':'*', '\u00F7':'/'};
+function fixCn(el){
+  const s=el.selectionStart;let v=el.value,ch=false;
+  for(const[cn,en]of Object.entries(cnMap)){if(v.includes(cn)){v=v.split(cn).join(en);ch=true}}
+  if(ch){el.value=v;el.setSelectionRange(s,s)}
+}
+
+const kpiFields={far:['netLand','farArea'],den:['netLand','baseArea'],grn:['netLand','greenArea'],pkg:['totalUnits','carSpaces']};
+function kpiClick(kpi){
+  const fields=kpiFields[kpi];if(!fields)return;
+  const fe=document.getElementById(fields[0]);
+  if(fe)fe.scrollIntoView({behavior:'smooth',block:'center'});
+  fields.forEach(fid=>{
+    const bx=document.getElementById(fid)?.closest('.fld-bx');
+    if(bx){bx.classList.remove('pulse');void bx.offsetWidth;bx.classList.add('pulse');setTimeout(()=>bx.classList.remove('pulse'),900)}
+  });
+}
+
+function nudge(id,dir){
+  const el=document.getElementById(id);if(!el)return;
+  let v=E(el.value);const step=v>0?v*0.001:1;
+  v=Math.max(0,v+dir*Math.max(step,0.01));
+  el.value=F(v,decMap[id]??2);calc();save();
+}
+
+let prevKpi={};
+function flashK(id,val){
+  const key='v-'+id;
+  if(prevKpi[key]!==undefined&&prevKpi[key]!==val){const el=document.getElementById(key);if(el){el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),150)}}
+  prevKpi[key]=val;
+}
+
+function calc(){
+  const nl=gv('netLand'),tl=gv('totalLand'),fa=gv('farArea'),nfa=gv('nonFarArea'),
+        ba=gv('baseArea'),ga=gv('greenArea'),tu=gv('totalUnits'),
+        cs=gv('carSpaces'),us=gv('underSpaces'),
+        aa=gv('aboveArea'),ua=gv('underArea');
+  const lf=gl('lim-far')||2.5,ld=gl('lim-den')||25,lg=gl('lim-grn')||35,lp=gl('lim-pkg')||1.0;
+  let far=0,den=0,grn=0,pkg=0,rfar=0;
+  if(nl>0){far=fa/nl;den=(ba/nl)*100;grn=(ga/nl)*100;rfar=aa/nl}
+  if(tu>0)pkg=cs/tu;
+  flashK('far',far.toFixed(2));flashK('den',den.toFixed(2));flashK('grn',grn.toFixed(2));flashK('pkg',pkg.toFixed(2));
+  setK('far',far,lf,'max');setK('den',den,ld,'max');setK('grn',grn,lg,'min');setK('pkg',pkg,lp,'min');
+  document.getElementById('v-rfar').textContent=rfar>0?rfar.toFixed(2):'--';
+  const sum1=fa+nfa,sum2=aa+ua;
+  document.getElementById('sumT').textContent=F(Math.max(sum1,sum2),0);
+  const pop=Math.ceil(tu*3.2);
+  document.getElementById('cPop').textContent=pop>0?F(pop,0)+' 人':'--';
+  const ur=cs>0?(us/cs*100):0;
+  document.getElementById('cRatio').textContent=ur>0?ur.toFixed(1)+'%':'--';
+  updPv();updAreaBar(fa,aa,ua);
+  runAudit(nl,tl,fa,nfa,ba,ga,tu,cs,us,aa,ua,lf,ld,lg,lp,far,rfar,den,grn);
+  updRev(nl,fa,nfa,ba,ga,tu,cs,aa,ua,lf,ld,lg,lp,pop);
+}
+
+function setK(id,val,lim,type){
+  const v=document.getElementById('v-'+id),t=document.getElementById('tg-'+id),b=document.getElementById('br-'+id),c=document.getElementById('kpi-'+id);
+  c.classList.remove('ok','wn','ng');
+  if(val<=0){v.textContent='--';v.classList.add('empty');t.textContent='待输入';b.style.width='0%';return}
+  v.textContent=val.toFixed(2);v.classList.remove('empty');
+  const d=Math.abs(val-lim).toFixed(2);let st,tx,pct;
+  if(type==='max'){
+    pct=Math.min(val/lim*100,100);
+    if(val>lim){st='ng';tx='超'+d;b.style.width='100%'}
+    else if(val>lim*.9){st='wn';tx='余'+d;b.style.width=pct+'%'}
+    else{st='ok';tx='余'+d;b.style.width=pct+'%'}
+  }else{
+    pct=Math.min(val/lim*100,100);
+    if(val<lim){st='ng';tx='缺'+d;b.style.width=pct+'%'}
+    else{st='ok';tx='达标';b.style.width='100%'}
+  }
+  c.classList.add(st);t.textContent=tx;
+}
+
+function updPv(){document.querySelectorAll('.fld-in').forEach(i=>{const p=document.getElementById('p-'+i.id);if(!p)return;if(isF(i.value)){p.textContent='= '+F(E(i.value));p.classList.add('vis')}else{p.classList.remove('vis')}})}
+
+function updAreaBar(fa,aa,ua){
+  const wrap=document.getElementById('areaBarWrap');
+  const total=Math.max(aa+ua,fa);
+  if(total<=0){wrap.style.display='none';return}
+  wrap.style.display='';
+  const s1=fa,s2=Math.max(aa-fa,0),s3=ua,tot=s1+s2+s3||1;
+  const p1=s1/tot*100,p2=s2/tot*100,p3=s3/tot*100;
+  document.getElementById('areaBar').innerHTML=
+    (s1>0?'<div class="ab-seg s1" style="width:'+p1+'%">'+(p1>8?F(s1,0):'')+(p1>15?' ㎡':'')+'</div>':'')+
+    (s2>0?'<div class="ab-seg s2" style="width:'+p2+'%">'+(p2>8?F(s2,0):'')+(p2>15?' ㎡':'')+'</div>':'')+
+    (s3>0?'<div class="ab-seg s3" style="width:'+p3+'%">'+(p3>8?F(s3,0):'')+(p3>15?' ㎡':'')+'</div>':'');
+  document.getElementById('abP1').textContent=p1>0?p1.toFixed(1)+'%':'';
+  document.getElementById('abP2').textContent=p2>0?p2.toFixed(1)+'%':'';
+  document.getElementById('abP3').textContent=p3>0?p3.toFixed(1)+'%':'';
+  const w=document.getElementById('abWarn');
+  if(s2>0&&tot>0&&(s2/tot)>0.15){w.classList.add('vis')}else{w.classList.remove('vis')}
+}
+
+function runAudit(nl,tl,fa,nfa,ba,ga,tu,cs,us,aa,ua,lf,ld,lg,lp,far,rfar,den,grn){
+  const checks=[];
+  if(aa>0&&ua>0&&(fa>0||nfa>0)){const sAU=aa+ua,sFN=fa+nfa,diff=Math.abs(sAU-sFN);if(diff<1)checks.push({st:'pass',nm:'面积总和一致',dt:'地上+地下 = '+F(sAU,1)+' ㎡，计容+不计容 = '+F(sFN,1)+' ㎡',fm:'|'+F(sAU,1)+' − '+F(sFN,1)+'| = '+F(diff,1)+' < 1'});else checks.push({st:'fail',nm:'面积总和不一致',dt:'地上+地下 = '+F(sAU,1)+' ㎡，计容+不计容 = '+F(sFN,1)+' ㎡，差值 '+F(diff,1)+' ㎡',fm:F(aa,1)+' + '+F(ua,1)+' = '+F(sAU,1)+' ≠ '+F(fa,1)+' + '+F(nfa,1)+' = '+F(sFN,1)})}else checks.push({st:'skip',nm:'面积总和校验',dt:'需同时填写地上、地下、计容面积',fm:''});
+  if(fa>0&&aa>0){if(fa<=aa)checks.push({st:'pass',nm:'计容 ≤ 地上建面',dt:'计容 '+F(fa,1)+' ㎡ ≤ 地上 '+F(aa,1)+' ㎡，不计容地上部分 '+F(aa-fa,1)+' ㎡',fm:F(fa,1)+' ≤ '+F(aa,1)+' ✓'});else checks.push({st:'fail',nm:'计容面积超过地上建面',dt:'计容 '+F(fa,1)+' ㎡ > 地上 '+F(aa,1)+' ㎡，多出 '+F(fa-aa,1)+' ㎡，数据矛盾',fm:F(fa,1)+' > '+F(aa,1)+' ✗'})}
+  if(rfar>0&&far>0){const gap=rfar-far;if(gap<0.01)checks.push({st:'pass',nm:'真实与计容容积率接近',dt:'真实 '+rfar.toFixed(3)+' ≈ 计容 '+far.toFixed(3)+'，不计容地上建筑极少',fm:'差值 = '+gap.toFixed(3)+' < 0.01'});else if(gap<0.3)checks.push({st:'warn',nm:'真实容积率偏高',dt:'真实 '+rfar.toFixed(3)+' vs 计容 '+far.toFixed(3)+'，差值 '+gap.toFixed(3)+'，不计容地上 '+F(aa-fa,0)+' ㎡',fm:rfar.toFixed(3)+' − '+far.toFixed(3)+' = '+gap.toFixed(3)});else checks.push({st:'fail',nm:'真实容积率远超计容',dt:'真实 '+rfar.toFixed(3)+' vs 计容 '+far.toFixed(3)+'，差值 '+gap.toFixed(3)+'，不计容地上 '+F(aa-fa,0)+' ㎡ 需核实',fm:rfar.toFixed(3)+' − '+far.toFixed(3)+' = '+gap.toFixed(3)+' > 0.3'})}
+  if(nl>0&&ba>0&&ga>0){const used=ba+ga;if(used<=nl){const rest=nl-used;checks.push({st:'pass',nm:'用地构成平衡',dt:'占地+绿化 = '+F(used,0)+' ㎡ ≤ 用地 '+F(nl,0)+' ㎡，剩余道路硬化 '+F(rest,0)+' ㎡',fm:F(ba,0)+' + '+F(ga,0)+' = '+F(used,0)+' ≤ '+F(nl,0)})}else checks.push({st:'fail',nm:'用地构成失衡',dt:'占地+绿化 = '+F(used,0)+' ㎡ 超过用地 '+F(nl,0)+' ㎡，多出 '+F(used-nl,0)+' ㎡',fm:F(ba,0)+' + '+F(ga,0)+' = '+F(used,0)+' > '+F(nl,0)})}
+  if(far>0&&lf>0){const mg=lf-far;if(mg>=0&&mg<0.01)checks.push({st:'warn',nm:'容积率擦边',dt:'计容容积率 '+far.toFixed(3)+' 距上限 '+lf+' 仅差 '+mg.toFixed(3),fm:lf+' − '+far.toFixed(3)+' = '+mg.toFixed(3)+' < 0.01'})}
+  if(den>0&&ld>0){const mg=ld-den;if(mg>=0&&mg<0.5)checks.push({st:'warn',nm:'建筑密度擦边',dt:'密度 '+den.toFixed(2)+'% 距上限 '+ld+'% 仅差 '+mg.toFixed(2)+'%',fm:ld+' − '+den.toFixed(2)+' = '+mg.toFixed(2)+' < 0.5'})}
+  if(grn>0&&lg>0){const mg=grn-lg;if(mg>=0&&mg<0.5)checks.push({st:'warn',nm:'绿地率擦边',dt:'绿地率 '+grn.toFixed(2)+'% 距下限 '+lg+'% 仅超 '+mg.toFixed(2)+'%',fm:grn.toFixed(2)+' − '+lg+' = '+mg.toFixed(2)+' < 0.5'})}
+  if(us>0&&ua>0){const need=us*35;if(need<=ua)checks.push({st:'pass',nm:'地下车位面积合理',dt:us+' 个车位需 '+F(need,0)+' ㎡（35㎡/个），地下 '+F(ua,0)+' ㎡ 满足',fm:us+' × 35 = '+F(need,0)+' ≤ '+F(ua,0)});else{const s=ua/us;checks.push({st:'fail',nm:'地下车位面积存疑',dt:us+' 个车位需 '+F(need,0)+' ㎡，但地下仅 '+F(ua,0)+' ㎡，单车位 '+s.toFixed(0)+' ㎡',fm:us+' × 35 = '+F(need,0)+' > '+F(ua,0)+' → 单位 '+s.toFixed(1)+'㎡/个'})}}
+  if(ba>0&&fa>0){const fl=fa/ba;if(fl>40)checks.push({st:'warn',nm:'平均层数偏高',dt:'计容÷基底 = '+fl.toFixed(1)+' 层，超40层需核实高度与日照',fm:F(fa,0)+' ÷ '+F(ba,0)+' = '+fl.toFixed(1)})}
+  if(checks.length===0)checks.push({st:'skip',nm:'暂无可校验数据',dt:'请先输入用地和建筑面积',fm:''});
+  renderAudit(checks);
+}
+
+function renderAudit(checks){
+  const ic={pass:'✓',warn:'!',fail:'✗',skip:'—'};
+  const html=checks.map(c=>'<div class="audit-item '+c.st+'"><div class="audit-icon">'+ic[c.st]+'</div><div class="audit-body"><div class="audit-name">'+c.nm+'</div><div class="audit-detail">'+c.dt+'</div>'+(c.fm?'<div class="audit-formula">'+c.fm+'</div>':'')+'</div></div>').join('');
+  document.getElementById('auditM').innerHTML=html;document.getElementById('auditD').innerHTML=html;
+  const ps=checks.filter(c=>c.st==='pass').length,ws=checks.filter(c=>c.st==='warn').length,fs=checks.filter(c=>c.st==='fail').length;
+  const sh='<div class="audit-stat st-pass"><div class="audit-stat-num">'+ps+'</div><div class="audit-stat-label">通过</div></div><div class="audit-stat st-warn"><div class="audit-stat-num">'+ws+'</div><div class="audit-stat-label">警告</div></div><div class="audit-stat st-fail"><div class="audit-stat-num">'+fs+'</div><div class="audit-stat-label">异常</div></div>';
+  document.getElementById('auditSumM').innerHTML=sh;document.getElementById('auditSumD').innerHTML=sh;
+  const dot=document.getElementById('auditDot');
+  if(fs>0){dot.classList.add('show');dot.style.background='var(--red)'}
+  else if(ws>0){dot.classList.add('show');dot.style.background='var(--amber)'}
+  else{dot.classList.remove('show')}
+}
+
+function updRev(nl,fa,nfa,ba,ga,tu,cs,aa,ua,lf,ld,lg,lp,pop){
+  const items=[];
+  if(nl>0){
+    const mxF=nl*lf,gF=mxF-fa;items.push({lb:'最大计容面积',v:F(mxF,0),u:'㎡',gap:fa>0?(gF>=0?'还可建 '+F(gF,0)+' ㎡':'已超出 '+F(-gF,0)+' ㎡'):'',neg:gF<0,ds:F(nl,0)+' × '+lf+' = '+F(mxF,0)});
+    const mxB=nl*ld/100,gB=mxB-ba;items.push({lb:'最大占地面积',v:F(mxB,0),u:'㎡',gap:ba>0?(gB>=0?'还可用 '+F(gB,0)+' ㎡':'已超出 '+F(-gB,0)+' ㎡'):'',neg:gB<0,ds:F(nl,0)+' × '+ld+'% = '+F(mxB,0)});
+    const mnG=nl*lg/100,gG=ga-mnG;items.push({lb:'最小绿化面积',v:F(mnG,0),u:'㎡',gap:ga>0?(gG>=0?'已超额 '+F(gG,0)+' ㎡':'还需补 '+F(-gG,0)+' ㎡'):'',neg:gG<0,ds:F(nl,0)+' × '+lg+'% = '+F(mnG,0)});
+    const totalB=(aa+ua)||(fa+nfa);const floors=ba>0&&fa>0?(fa/ba):0;
+    items.push({lb:'建筑总量',v:totalB>0?F(totalB,0):'--',u:'㎡',gap:floors>0?'估算 '+floors.toFixed(1)+' 层':'',neg:false,ds:aa>0?'地上 '+F(aa,0)+' + 地下 '+F(ua,0):'计容 '+F(fa,0)+' + 不计容 '+F(nfa,0)});
+  }else{items.push({lb:'最大计容面积',v:'--',u:'',gap:'请先输入建设用地',neg:false,ds:''});items.push({lb:'最大占地面积',v:'--',u:'',gap:'',neg:false,ds:''});items.push({lb:'最小绿化面积',v:'--',u:'',gap:'',neg:false,ds:''});items.push({lb:'建筑总量',v:'--',u:'',gap:'',neg:false,ds:''})}
+  if(fa>0&&lf>0){const mnL=fa/lf,gL=nl-mnL;items.push({lb:'所需最小用地',v:F(mnL,0),u:'㎡',gap:nl>0?(gL>=0?'现有富余 '+F(gL,0)+' ㎡':'用地不足 '+F(-gL,0)+' ㎡'):'',neg:gL<0,ds:F(fa,0)+' ÷ '+lf+' = '+F(mnL,0)})}
+  if(tu>0){const mnP=Math.ceil(tu*lp),gP=cs-mnP;items.push({lb:'最少机动车位',v:F(mnP,0),u:'个',gap:cs>0?(gP>=0?'已超额 '+gP+' 个':'还需补 '+(-gP)+' 个'):'',neg:gP<0,ds:tu+' × '+lp+' = '+mnP})}
+  if(nl>0&&lf>0){const mxA=nl*lf,avgU=tu>0&&fa>0?(fa/tu):120,mxU=Math.floor(mxA/avgU),du=tu>0?(mxU-tu):0;items.push({lb:'最大承载户数',v:F(mxU,0),u:'户',gap:tu>0?(du>=0?'还可增 '+du+' 户':'已超 '+(-du)+' 户'):'按户均 '+F(avgU,0)+' ㎡',neg:du<0,ds:F(mxA,0)+' ÷ '+F(avgU,0)+' = '+mxU})}
+  if(nl>0&&pop>0)items.push({lb:'人均建设用地',v:(nl/pop).toFixed(1),u:'㎡/人',gap:'参考标准 15~25 ㎡/人',neg:false,ds:F(nl,0)+' ÷ '+pop+' = '+(nl/pop).toFixed(1)});
+  document.getElementById('revM').innerHTML=items.map(it=>'<div class="rc'+(it.gap&&!it.neg?' pos':'')+(it.neg?' neg':'')+'"><div class="rc-lb">'+it.lb+'</div><div><span class="rc-v">'+it.v+'</span> <span class="rc-u">'+it.u+'</span></div>'+(it.gap?'<div class="rc-gap">'+it.gap+'</div>':'')+(it.ds?'<div class="rc-desc">'+it.ds+'</div>':'')+'</div>').join('');
+}
+
+let aIn=null;
+const decMap={netLand:2,totalLand:2,baseArea:2,greenArea:2,farArea:2,nonFarArea:2,aboveArea:2,underArea:2,totalUnits:0,carSpaces:0,underSpaces:0,bikeSpaces:0};
+function initIn(){
+  document.querySelectorAll('.fld-in').forEach(i=>{
+    i.addEventListener('input',()=>{fixCn(i);calc()});
+    i.addEventListener('compositionend',()=>{fixCn(i);calc()});
+    i.addEventListener('focus',()=>{aIn=i;hlK(i.id);if(innerWidth<768){document.getElementById('calcbar').classList.add('vis');setTimeout(()=>i.scrollIntoView({behavior:'smooth',block:'center'}),100)}});
+    i.addEventListener('blur',()=>{clK();if(!isF(i.value)&&i.value){const n=E(i.value);if(n>0){const dp=decMap[i.id]??2;i.value=F(n,dp)}}save();setTimeout(()=>{if(!document.activeElement.classList.contains('fld-in'))document.getElementById('calcbar').classList.remove('vis')},100)});
+  });
+  document.querySelectorAll('.kc-lim-input').forEach(i=>{
+    i.addEventListener('input',()=>{fixCn(i);calc()});
+    i.addEventListener('compositionend',()=>{fixCn(i);calc()});
+    i.addEventListener('change',()=>{calc();save()});
+  });
+}
+function hlK(id){clK();const m={netLand:['far','den','grn'],farArea:['far'],aboveArea:['far'],baseArea:['den'],greenArea:['grn'],totalUnits:['pkg'],carSpaces:['pkg']};(m[id]||[]).forEach(k=>document.getElementById('kpi-'+k)?.classList.add('hl'))}
+function clK(){document.querySelectorAll('.kc').forEach(c=>c.classList.remove('hl'))}
+function insOp(o){if(!aIn)return;const s=aIn.selectionStart,e=aIn.selectionEnd,v=aIn.value;aIn.value=v.substring(0,s)+o+v.substring(e);aIn.setSelectionRange(s+1,s+1);aIn.focus();calc()}
+function doneIn(){if(aIn)aIn.blur();document.getElementById('calcbar').classList.remove('vis')}
+
+document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.remove('on'));t.classList.add('on');document.getElementById(t.dataset.s)?.scrollIntoView({behavior:'smooth'})}));
+
+function openMod(){document.getElementById('modal').classList.add('open')}
+function closeMod(e){if(e&&e.target!==document.getElementById('modal'))return;document.getElementById('modal').classList.remove('open')}
+
+function handleXls(input){
+  const file=input.files[0];if(!file)return;
+  const reader=new FileReader();
+  reader.onload=function(e){
+    try{
+      const wb=XLSX.read(new Uint8Array(e.target.result),{type:'array'});
+      const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1});
+      const mp={'建设用地':'netLand','净用地':'netLand','总用地':'totalLand','占地':'baseArea','基底':'baseArea','绿化':'greenArea','绿地':'greenArea','计容':'farArea','地上建筑':'aboveArea','地上面积':'aboveArea','地下建筑':'underArea','地下面积':'underArea','不计容':'nonFarArea','户数':'totalUnits','机动车':'carSpaces','停车位':'carSpaces','地下车':'underSpaces','非机动':'bikeSpaces'};
+      let cnt=0;rows.forEach(row=>{if(!Array.isArray(row))return;const txt=row.map(c=>String(c||'')).join(' ');for(const[kw,fid]of Object.entries(mp)){if(txt.includes(kw)){let val=null;row.forEach(c=>{if(typeof c==='number'&&c>1&&val===null)val=c});if(val!==null){const el=document.getElementById(fid);if(el&&!el.value){el.value=val;cnt++}}break}}});
+      calc();save();closeMod();alert('导入成功：'+cnt+' 项');
+    }catch{alert('导入失败')}
+  };reader.readAsArrayBuffer(file);input.value='';
+}
+
+function save(){const d={};document.querySelectorAll('.fld-in,.kc-lim-input').forEach(el=>{if(el.id)d[el.id]=el.value});localStorage.setItem('ac6',JSON.stringify(d))}
+function load(){const s=localStorage.getItem('ac6');if(s){try{const d=JSON.parse(s);Object.entries(d).forEach(([id,v])=>{const el=document.getElementById(id);if(el)el.value=v})}catch{}}calc()}
+function clearAll(){if(!confirm('确定清空所有数据？'))return;document.querySelectorAll('.fld-in').forEach(el=>el.value='');calc();save()}
+
+document.addEventListener('DOMContentLoaded',()=>{initIn();load()});
+</script>
+</body>
+</html>
